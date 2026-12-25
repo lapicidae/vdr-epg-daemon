@@ -177,7 +177,7 @@ phase_scraper() {
     local tvsscraperURL='https://github.com/lapicidae/tvs-scraper/'
     local tvsscraperTag="$tvsScraperVersion"
     if [ -z "$tvsscraperTag" ] || [ "$tvsscraperTag" = 'unknown' ]; then
-        tvsscraperTag=$(git ls-remote --tags --sort='v:refname' "$tvsscraperURL" | tail -n 1 | sed 's/.*\///; s/\^{}//')
+        tvsscraperTag="$(python3 -c "import urllib.request; u = urllib.request.urlopen('https://github.com/lapicidae/tvs-scraper/releases/latest').geturl(); print(u.split('/releases/tag/', 1)[1] if '/releases/tag/' in u else '')")"
     fi
 
     git clone --quiet --depth 1 -c advice.detachedHead=false --branch "$tvsscraperTag" --single-branch "$tvsscraperURL" /tmp/tvs-scraper
@@ -187,7 +187,7 @@ phase_scraper() {
     mkdir -p /out-scraper/usr/local/bin /out-scraper/defaults/config
     cp /tmp/tvs-scraper/tvs-scraper /tmp/tvs-scraper/contrib/vdr-epg-daemon/run-tvs-scraper /out-scraper/usr/local/bin/
     chmod 755 /out-scraper/usr/local/bin/tvs-scraper /out-scraper/usr/local/bin/run-tvs-scraper
-    cp -rf /tmp/tvs-scraper/contrib/vdr-epg-daemon/config/{xmltv.xsl,xmltv-category.xml} /out-scraper/defaults/config/
+    cp -Rf /tmp/tvs-scraper/contrib/vdr-epg-daemon/config/{xmltv.xsl,xmltv-category.xml} /out-scraper/defaults/config/
     chmod 644 /out-scraper/defaults/config/xmltv.xsl /out-scraper/defaults/config/xmltv-category.xml
     find /out-scraper -exec touch -h -d "$commitTs" {} +
     rm -rf /tmp/tvs-scraper

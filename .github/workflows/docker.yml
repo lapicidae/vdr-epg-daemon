@@ -91,7 +91,7 @@ jobs:
           pluginSngtvRevision="$(git ls-remote 'https://github.com/horchi/epgd-plugin-sngtv.git' HEAD | cut -f 1)"
           pluginTvmRevision="$(git ls-remote 'https://github.com/3PO/epgd-plugin-tvm.git' HEAD | cut -f 1)"
           pluginXmltvRevision="$(git ls-remote 'https://github.com/Zabrimus/epgd-plugin-xmltv.git' HEAD | cut -f 1)"
-          tvsScraperVersion="$(git ls-remote --tags --sort=-version:refname --refs 'https://github.com/lapicidae/tvs-scraper.git' | head -n 1 | cut -d/ -f3)"
+          tvsScraperVersion="$(curl -fsSI 'https://github.com/lapicidae/tvs-scraper/releases/latest' | awk '/^[Ll]ocation:.*\/releases\/tag\// {sub(/^.*\/releases\/tag\//, ""); gsub(/\r/, ""); print}')"
 
           printf 'dateTime=%s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> $GITHUB_OUTPUT
           printf 'epgdRevision=%s\n' "${epgdRevision}" >> $GITHUB_OUTPUT

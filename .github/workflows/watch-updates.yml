@@ -29,7 +29,7 @@ env:
         "sngtv":       { "name": "epgd-plugin-sngtv",   "type": "git-head",    "ref": "https://github.com/horchi/epgd-plugin-sngtv.git",   "label": "io.github.lapicidae.plugin.sngtv.revision" },
         "tvm":         { "name": "epgd-plugin-tvm",     "type": "git-head",    "ref": "https://github.com/3PO/epgd-plugin-tvm.git",        "label": "io.github.lapicidae.plugin.tvm.revision" },
         "xmltv":       { "name": "epgd-plugin-xmltv",   "type": "git-head",    "ref": "https://github.com/Zabrimus/epgd-plugin-xmltv.git", "label": "io.github.lapicidae.plugin.xmltv.revision" },
-        "tvs-scraper": { "name": "tvs-scraper",         "type": "git-tag",     "ref": "https://github.com/lapicidae/tvs-scraper.git",      "label": "io.github.lapicidae.tvs-scraper.version" }
+        "tvs-scraper": { "name": "tvs-scraper",         "type": "github-release", "ref": "lapicidae/tvs-scraper",                            "label": "io.github.lapicidae.tvs-scraper.version" }
       },
       "targets": [
         { "tag": "debian", "scenario": "bld_debian", "sources": ["debian", "epgd",     "sngtv", "tvm", "xmltv", "tvs-scraper"] },
@@ -66,6 +66,9 @@ jobs:
                       ;;
                   git-tag)
                       val="$(git ls-remote --tags --sort=-version:refname --refs "$ref" | head -n 1 | cut -d/ -f3)"
+                      ;;
+                  github-release)
+                      val="$(curl -fsSI "https://github.com/${ref}/releases/latest" | awk '/^[Ll]ocation:.*\/releases\/tag\// {sub(/^.*\/releases\/tag\//, ""); gsub(/\r/, ""); print}')"
                       ;;
                   git-tag-rev)
                       remoteTags="$(git ls-remote --tags --sort=-version:refname --refs "$ref")"
