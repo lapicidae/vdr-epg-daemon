@@ -174,23 +174,34 @@ phase_build() {
 
 phase_scraper() {
     _ntfy 'get tvs-scraper'
-    local tvsscraperURL='https://github.com/lapicidae/tvs-scraper/'
     local tvsscraperTag="$tvsScraperVersion"
     if [ -z "$tvsscraperTag" ] || [ "$tvsscraperTag" = 'unknown' ]; then
         tvsscraperTag="$(python3 -c "import urllib.request; u = urllib.request.urlopen('https://github.com/lapicidae/tvs-scraper/releases/latest').geturl(); print(u.split('/releases/tag/', 1)[1] if '/releases/tag/' in u else '')")"
     fi
 
-    git clone --quiet --depth 1 -c advice.detachedHead=false --branch "$tvsscraperTag" --single-branch "$tvsscraperURL" /tmp/tvs-scraper
-    local commitTs
-    commitTs="$(git -C /tmp/tvs-scraper log -1 --format='@%ct')"
+    local baseURL="https://github.com/lapicidae/tvs-scraper/releases/download/${tvsscraperTag}"
+    local tarball="tvs-scraper-${tvsscraperTag}.tar.gz"
+    python3 -c 'import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], sys.argv[2])' \
+        "${baseURL}/${tarball}" "/tmp/${tarball}"
+    python3 -c 'import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], sys.argv[2])' \
+        "${baseURL}/SHA256SUMS" '/tmp/tvs-scraper.SHA256SUMS'
+    local expectedSum
+    expectedSum="$(grep -F "  ${tarball}" /tmp/tvs-scraper.SHA256SUMS)"
+    (cd /tmp && printf '%s\n' "$expectedSum" | sha256sum -c -)
+
+    rm -rf /tmp/tvs-scraper
+    mkdir -p /tmp/tvs-scraper
+    tar -xzf "/tmp/${tarball}" --strip-components=1 -C /tmp/tvs-scraper
+    local releaseTs
+    releaseTs="$(stat -c '@%Y' /tmp/tvs-scraper/tvs-scraper)"
 
     mkdir -p /out-scraper/usr/local/bin /out-scraper/defaults/config
     cp /tmp/tvs-scraper/tvs-scraper /tmp/tvs-scraper/contrib/vdr-epg-daemon/run-tvs-scraper /out-scraper/usr/local/bin/
     chmod 755 /out-scraper/usr/local/bin/tvs-scraper /out-scraper/usr/local/bin/run-tvs-scraper
     cp -Rf /tmp/tvs-scraper/contrib/vdr-epg-daemon/config/{xmltv.xsl,xmltv-category.xml} /out-scraper/defaults/config/
     chmod 644 /out-scraper/defaults/config/xmltv.xsl /out-scraper/defaults/config/xmltv-category.xml
-    find /out-scraper -exec touch -h -d "$commitTs" {} +
-    rm -rf /tmp/tvs-scraper
+    find /out-scraper -exec touch -h -d "$releaseTs" {} +
+    rm -rf /tmp/tvs-scraper "/tmp/${tarball}" /tmp/tvs-scraper.SHA256SUMS
 }
 
 phase_runtime() {
