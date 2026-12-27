@@ -1,7 +1,14 @@
 #!/command/execlineb -P
 with-contenv
+define msg "WARNING: RESTART_EPGD / RESTART_EPGD_AT are deprecated since epgd 1.4.41 and will be removed in a future release. Configure the daily update time natively via 'updateAt' in the epgd web interface (Settings -> System -> EPG-Update)."
 importas -D "false" restart RESTART_EPGD
 importas -D "3:30" time RESTART_EPGD_AT
+foreground {
+ ifelse { eltest ${restart} != false }
+  { s6-echo ${msg} }
+  if { eltest -v RESTART_EPGD_AT }
+   s6-echo ${msg}
+}
 if -t { eltest ${restart} != false }
  foreground { s6-echo "Planing EPGd restart at ${time}..." }
  pipeline { s6-echo "s6-svc -r /run/service/epgd" }
