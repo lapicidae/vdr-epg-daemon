@@ -46,7 +46,5 @@ actions:
     scmid: default
     title: 'chore: Bump s6-overlay version to {{ source "s6-overlay" }}'
     spec:
-      merge:
-        strategy: auto
       labels:
         - "s6-overlay"
