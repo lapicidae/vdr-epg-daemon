@@ -135,6 +135,7 @@ phase_build() {
 
     patch Makefile "${buildDIR}/epgd-scripts_no_clobber.patch"
     patch configs/epg.dat "${buildDIR}/epgd-dat-extend-txtrating.patch"
+    patch -p1 < "${buildDIR}/epgd-cachepath-conf-readonly.patch"
     make install-epgd install-epghttpd
 
     local _bin

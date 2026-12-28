@@ -1,0 +1,119 @@
+--- a/epgdconfig.h
++++ b/epgdconfig.h
+@@ -59,6 +59,7 @@ struct cEpgdConfig : public cEpgConfig
+       int scrapEpg {yes};
+       int scrapRecordings {yes};
+       bool netDeviceSet {false};           // set by the epgd.conf
++      bool cachePathSet {false};           // set by the epgd.conf
+ };
+ 
+ extern cEpgdConfig EpgdConfig;
+--- a/httpd.c
++++ b/httpd.c
+@@ -2611,7 +2611,11 @@ int cEpgHttpd::atConfigItem(const char* Name, const char* Value)
+ 
+    else if (!strcasecmp(Name, "NetDevice"))          sstrcpy(EpgdConfig.netDevice, Value, sizeof(EpgdConfig.netDevice));
+ 
+-   else if (!strcasecmp(Name, "CachePath"))          sstrcpy(EpgdConfig.cachePath, Value, sizeof(EpgdConfig.cachePath));
++   else if (!strcasecmp(Name, "CachePath"))
++   {
++      sstrcpy(EpgdConfig.cachePath, Value, sizeof(EpgdConfig.cachePath));
++      EpgdConfig.cachePathSet = !isEmpty(Value);
++   }
+    else if (!strcasecmp(Name, "HttpDevice"))         sstrcpy(EpgdConfig.httpDevice, Value, sizeof(EpgdConfig.httpDevice));
+    else if (!strcasecmp(Name, "HttpPort"))           EpgdConfig.httpPort = atoi(Value);
+    else if (!strcasecmp(Name, "HttpTls"))            EpgdConfig.httpUseTls = atoi(Value);
+--- a/update.c
++++ b/update.c
+@@ -310,7 +310,11 @@ int cEpgd::atConfigItem(const char* Name, const char* Value)
+    else if (!strcasecmp(Name, "SeriesPort"))         EpgdConfig.seriesPort = atoi(Value);
+    else if (!strcasecmp(Name, "SeriesStoreToFs"))    EpgdConfig.storeSeriesToFs = atoi(Value);
+ 
+-   else if (!strcasecmp(Name, "CachePath"))          sstrcpy(EpgdConfig.cachePath, Value, sizeof(EpgdConfig.cachePath));
++   else if (!strcasecmp(Name, "CachePath"))
++   {
++      sstrcpy(EpgdConfig.cachePath, Value, sizeof(EpgdConfig.cachePath));
++      EpgdConfig.cachePathSet = !isEmpty(Value);
++   }
+ 
+    else if (!strcasecmp(Name, "HTTPProxy"))          sstrcpy(EpgdConfig.proxy, Value, sizeof(EpgdConfig.proxy));
+    else if (!strcasecmp(Name, "UserName"))           sstrcpy(EpgdConfig.proxyuser, Value, sizeof(EpgdConfig.proxyuser));
+@@ -2014,6 +2018,12 @@ void cEpgd::loadCachePath()
+ {
+    static const std::string confPath {EpgdConfig.cachePath};    // as set by the epgd.conf
+ 
++   if (EpgdConfig.cachePathSet)
++   {
++      chkDir(EpgdConfig.cachePath);
++      return;
++   }
++
+    char value[sizeMaxParameterValue+TB] {};
+    getParameter("epgd", "cachePath", value);
+ 
+--- a/webdo.c
++++ b/webdo.c
+@@ -2247,11 +2247,19 @@ int cEpgHttpd::doParameters(MHD_Connection* tcp, json_t* obj)
+ 
+       parametersDb->reset();
+ 
+-      json_object_set_new(oData, "value", json_string(value));
++      int readonly = definition->readonly;
++
++      if (EpgdConfig.cachePathSet && strcmp(owner.c_str(), "epgd") == 0 && strcmp(definition->name, "cachePath") == 0)
++      {
++         value = EpgdConfig.cachePath;
++         readonly = yes;
++      }
++
++      json_object_set_new(oData, "value", json_string(value));
+       json_object_set_new(oData, "type", json_integer(definition->type));
+       json_object_set_new(oData, "default", json_string(definition->def));
+       json_object_set_new(oData, "valexp", json_string(definition->regexp));
+-      json_object_set_new(oData, "readonly", json_integer(definition->readonly));
++      json_object_set_new(oData, "readonly", json_integer(readonly));
+ 
+       if (strcmp(definition->name, "eloquence") == 0)
+       {
+--- a/webstore.c
++++ b/webstore.c
+@@ -1364,6 +1364,15 @@ int cEpgHttpd::storeParameters(json_t* jInData, json_t* response)
+             continue;
+          }
+ 
++         if (EpgdConfig.cachePathSet && strcmp(owner, "epgd") == 0 && strcmp(name, "cachePath") == 0)
++         {
++            tell(eloWarning, "Warning: Ignoring save request for parameter '%s/%s', set via epgd.conf", owner, name);
++            json_array_append_new(oFails, json_integer(i));
++            failed++;
++
++            continue;
++         }
++
+          if (setParameter(owner, name, value) == success)
+          {
+             stored++;
+--- a/http/www/lang/de.js
++++ b/http/www/lang/de.js
+@@ -319,7 +319,7 @@
+                     logoById: "Kanallogos über die Kanal-ID statt den Namen suchen",
+                     logoUpperCase: "Dateinamen der Kanallogos in Großbuchstaben",
+                     logoShowName: "Kanalname neben dem Logo anzeigen",
+-                    cachePath: "Cache-Verzeichnis des epgd (leer = CachePath der epgd.conf)",
++                    cachePath: "Cache-Verzeichnis des epgd (leer = /var/cache/epgd, gesperrt wenn in epgd.conf gesetzt)",
+                     hlsPath: "Verzeichnis für Browser-Streams (leer = /var/tmp/epghttpd-hls)",
+                     mailScript: "Skript für den Mailversand",
+                     vdrStartScript: "Skript zum Starten eines VDR bei laufendem Host (leer = aus)",
+--- a/http/www/lang/help.de.js
++++ b/http/www/lang/help.de.js
+@@ -676,8 +676,8 @@
+          <div id="h_p_cachePath" class="help-param">
+             <h5>Cache-Verzeichnis und Verzeichnis für Browser-Streams</h5>
+             <p>Absolute Pfade auf dem epgd-Host, fehlt das Verzeichnis wird es angelegt (das übergeordnete muss existieren).
+-            Im <i>Cache-Verzeichnis</i> legen epgd und seine Plugins heruntergeladene Dateien ab. Leer gilt <code>CachePath</code>
+-            der <code>epgd.conf</code> (Standard <code>/var/cache/epgd</code>). Vorhandene Dateien werden bei einer Änderung
++            Im <i>Cache-Verzeichnis</i> legen epgd und seine Plugins heruntergeladene Dateien ab. Ist <code>CachePath</code>
++            in der <code>epgd.conf</code> gesetzt, gilt dieser Pfad verbindlich und ist hier gesperrt (sonst Standard <code>/var/cache/epgd</code>). Vorhandene Dateien werden bei einer Änderung
+             nicht verschoben. Im <i>Verzeichnis für Browser-Streams</i> liegen die Segmente laufender Aufnahmen und des
+             Live-TV (Standard <code>/var/tmp/epghttpd-hls</code>), sie werden nach dem Abspielen gelöscht. Eine Änderung gilt
+             ab dem nächsten Stream.</p>
