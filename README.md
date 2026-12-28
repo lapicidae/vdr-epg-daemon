@@ -61,7 +61,7 @@ Here are some example snippets to help you get started creating a container.
 
 #### _docker-compose (recommended)_
 
-Compatible with docker-compose v2 schemas. Take a look at the **[sample file](docker-compose.yml)**.
+For a complete setup including MariaDB with healthcheck, take a look at the **[sample file](docker-compose.yml)**.
 
 ```yaml
 services:
@@ -163,6 +163,13 @@ In this instance `PUID=1234` and `PGID=4321`, to find yours use `id user` as bel
   $ id username
     uid=1234(dockeruser) gid=4321(dockergroup) groups=4321(dockergroup)
 ```
+
+### Email Configuration
+
+Email notifications are sent using [msmtp](https://marlam.de/msmtp).  
+To configure your SMTP account, edit `/epgd/config/eMail.conf` (an example template is created in `/epgd/config/` on first start; see the [msmtp documentation](https://marlam.de/msmtp/msmtp.html) for options).
+
+Mail logs are written to `docker logs` (and `/epgd/log` when `LOG2FILE=true`), as well as `/var/log/syslogd/mail/current` inside the container.
 
 ## Thanks
 
