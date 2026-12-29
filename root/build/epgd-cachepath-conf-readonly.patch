@@ -38,7 +38,7 @@
  
     else if (!strcasecmp(Name, "HTTPProxy"))          sstrcpy(EpgdConfig.proxy, Value, sizeof(EpgdConfig.proxy));
     else if (!strcasecmp(Name, "UserName"))           sstrcpy(EpgdConfig.proxyuser, Value, sizeof(EpgdConfig.proxyuser));
-@@ -2014,6 +2018,12 @@ void cEpgd::loadCachePath()
+@@ -2032,6 +2036,12 @@ void cEpgd::loadCachePath()
  {
     static const std::string confPath {EpgdConfig.cachePath};    // as set by the epgd.conf
  
@@ -53,7 +53,7 @@
  
 --- a/webdo.c
 +++ b/webdo.c
-@@ -2247,11 +2247,19 @@ int cEpgHttpd::doParameters(MHD_Connection* tcp, json_t* obj)
+@@ -2249,12 +2249,20 @@ int cEpgHttpd::doParameters(MHD_Connection* tcp, json_t* obj)
  
        parametersDb->reset();
  
@@ -72,12 +72,13 @@
        json_object_set_new(oData, "valexp", json_string(definition->regexp));
 -      json_object_set_new(oData, "readonly", json_integer(definition->readonly));
 +      json_object_set_new(oData, "readonly", json_integer(readonly));
+       json_object_set_new(oData, "admin", json_integer(definition->admin));
  
        if (strcmp(definition->name, "eloquence") == 0)
        {
 --- a/webstore.c
 +++ b/webstore.c
-@@ -1364,6 +1364,15 @@ int cEpgHttpd::storeParameters(json_t* jInData, json_t* response)
+@@ -1396,6 +1396,15 @@ int cEpgHttpd::storeParameters(json_t* jInData, json_t* response)
              continue;
           }
  
@@ -95,7 +96,7 @@
              stored++;
 --- a/http/www/lang/de.js
 +++ b/http/www/lang/de.js
-@@ -319,7 +319,7 @@
+@@ -326,7 +326,7 @@
                      logoById: "Kanallogos über die Kanal-ID statt den Namen suchen",
                      logoUpperCase: "Dateinamen der Kanallogos in Großbuchstaben",
                      logoShowName: "Kanalname neben dem Logo anzeigen",
@@ -106,7 +107,7 @@
                      vdrStartScript: "Skript zum Starten eines VDR bei laufendem Host (leer = aus)",
 --- a/http/www/lang/help.de.js
 +++ b/http/www/lang/help.de.js
-@@ -676,8 +676,8 @@
+@@ -686,8 +686,8 @@
           <div id="h_p_cachePath" class="help-param">
              <h5>Cache-Verzeichnis und Verzeichnis für Browser-Streams</h5>
              <p>Absolute Pfade auf dem epgd-Host, fehlt das Verzeichnis wird es angelegt (das übergeordnete muss existieren).
